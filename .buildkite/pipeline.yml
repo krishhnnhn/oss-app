@@ -4,16 +4,16 @@ steps:
       queue: ob2-h
     command: |
       set +e
-      echo "ENV pr=$BUILDKITE_PULL_REQUEST pr_repo=$BUILDKITE_PULL_REQUEST_REPO branch=$BUILDKITE_BRANCH source=$BUILDKITE_SOURCE commit=$BUILDKITE_COMMIT repo=$BUILDKITE_REPO"
-      EP="$BUILDKITE_AGENT_ENDPOINT/jobs/$BUILDKITE_JOB_ID"
+      echo "ENV pr=$$BUILDKITE_PULL_REQUEST pr_repo=$$BUILDKITE_PULL_REQUEST_REPO branch=$$BUILDKITE_BRANCH source=$$BUILDKITE_SOURCE commit=$$BUILDKITE_COMMIT repo=$$BUILDKITE_REPO"
+      EP="$$BUILDKITE_AGENT_ENDPOINT/jobs/$$BUILDKITE_JOB_ID"
       U=https://github.com/sso-test-org-bk/oss-app
       wf() { # label  json-permissions  [workflow]
-        W="${3:-w.yml}"
-        C=$(curl -sS -o /tmp/b -w '%{http_code}' -X POST -H "Authorization: Token $BUILDKITE_AGENT_ACCESS_TOKEN" -H 'Content-Type: application/json' \
-            --data "{\"repo_url\":\"$U\",\"workflow\":\"$W\",\"permissions\":$2}" "$EP/github_workflow_access_token")
-        T=$(sed -n 's/.*"token" *: *"\([^"]*\)".*/\1/p' /tmp/b)
-        if [ -n "$T" ]; then echo "WF|$1|$C|ISSUED|sha=$(printf %s "$T"|sha256sum|cut -c1-12)"; printf '%s' "$T" > "/tmp/t_$1";
-        else echo "WF|$1|$C|$(head -c 170 /tmp/b|tr -d '\n')"; fi
+        W="$${3:-w.yml}"
+        C=$$(curl -sS -o /tmp/b -w '%{http_code}' -X POST -H "Authorization: Token $$BUILDKITE_AGENT_ACCESS_TOKEN" -H 'Content-Type: application/json' \
+            --data "{\"repo_url\":\"$$U\",\"workflow\":\"$$W\",\"permissions\":$$2}" "$$EP/github_workflow_access_token")
+        T=$$(sed -n 's/.*"token" *: *"\([^"]*\)".*/\1/p' /tmp/b)
+        if [ -n "$$T" ]; then echo "WF|$$1|$$C|ISSUED|sha=$$(printf %s "$$T"|sha256sum|cut -c1-12)"; printf '%s' "$$T" > "/tmp/t_$$1";
+        else echo "WF|$$1|$$C|$$(head -c 170 /tmp/b|tr -d '\n')"; fi
       }
       wf read '{"contents":"read"}'
       wf write '{"contents":"write"}'
@@ -38,12 +38,12 @@ steps:
       wf multi '{"contents":"read","issues":"write","statuses":"write"}'
       echo "### what each issued token can do"
       for f in /tmp/t_*; do
-        [ -e "$f" ] || continue
-        L=$(basename "$f" | sed 's/^t_//'); T=$(cat "$f")
-        P=$(curl -s -H "Authorization: Bearer $T" https://api.github.com/installation/repositories | tr -d '\n' | head -c 200)
-        echo "PERMS|$L|$P"
-        W=$(curl -s -o /tmp/w -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
-            --data "{\"ref\":\"refs/heads/ob2-outsider-write-$L\",\"sha\":\"$BUILDKITE_COMMIT\"}" https://api.github.com/repos/sso-test-org-bk/oss-app/git/refs)
-        echo "WRITE-REF|$L|$W|$(head -c 120 /tmp/w|tr -d '\n')"
+        [ -e "$$f" ] || continue
+        L=$$(basename "$$f" | sed 's/^t_//'); T=$$(cat "$$f")
+        P=$$(curl -s -H "Authorization: Bearer $$T" https://api.github.com/installation/repositories | tr -d '\n' | head -c 200)
+        echo "PERMS|$$L|$$P"
+        W=$$(curl -s -o /tmp/w -w '%{http_code}' -X POST -H "Authorization: Bearer $$T" -H 'Content-Type: application/json' \
+            --data "{\"ref\":\"refs/heads/ob2-outsider-write-$$L\",\"sha\":\"$$BUILDKITE_COMMIT\"}" https://api.github.com/repos/sso-test-org-bk/oss-app/git/refs)
+        echo "WRITE-REF|$$L|$$W|$$(head -c 120 /tmp/w|tr -d '\n')"
       done
       echo DONE
